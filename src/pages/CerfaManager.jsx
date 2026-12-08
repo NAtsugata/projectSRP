@@ -20,6 +20,12 @@ import { onConnectionChange } from '../utils/connectionMonitor';
 // Templates CERFA disponibles
 const CERFA_TEMPLATES = [
     {
+        id: 'attestation-entretien-chaudiere-gaz',
+        name: 'Attestation d’entretien chaudière gaz',
+        description: 'PDF remplissable au clavier · Entretien annuel (4 à 400 kW)',
+        fillablePdf: '/formulaires/SRP_Attestation_entretien_chaudiere_gaz_remplissable.pdf',
+    },
+    {
         id: 'cerfa_15497-04',
         name: 'CERFA 15497-04',
         description: 'Fiche d\'intervention - Fluides frigorigènes',
@@ -428,13 +434,20 @@ function CerfaManager() {
                                 <h3>{template.name}</h3>
                                 <p>{template.description}</p>
                             </div>
-                            <button
-                                className="btn-open-template"
-                                onClick={() => openTemplate(template)}
-                            >
-                                <ExternalLinkIcon size={18} />
-                                Ouvrir le formulaire
-                            </button>
+                            {template.fillablePdf ? (
+                                <a className="btn-open-template" href={template.fillablePdf} download>
+                                    <DownloadIcon size={18} />
+                                    Télécharger le PDF remplissable
+                                </a>
+                            ) : (
+                                <button
+                                    className="btn-open-template"
+                                    onClick={() => openTemplate(template)}
+                                >
+                                    <ExternalLinkIcon size={18} />
+                                    Ouvrir le formulaire
+                                </button>
+                            )}
                         </div>
                     ))}
                 </div>
