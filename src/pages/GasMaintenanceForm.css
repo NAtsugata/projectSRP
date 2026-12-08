@@ -1,0 +1,17 @@
+.srp-gas-form { scroll-margin-top: 5rem; border: 1px solid var(--border-color, #b8c5cc); padding: clamp(.85rem, 3vw, 1.65rem); border-radius: .85rem; margin-bottom: 1.5rem; }
+.srp-gas-top, .srp-gas-steps, .srp-gas-footer, .srp-gas-choices { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.srp-gas-top { justify-content: space-between; }
+.srp-gas-steps, .srp-gas-footer { padding: .65rem 0; }
+.srp-gas-form button:not(.btn-open-template), .srp-gas-footer a { padding: .55rem .75rem; border: 1px solid var(--border-color, #a5b2bc); border-radius: .45rem; color: inherit; background: transparent; cursor: pointer; }
+.srp-gas-steps [aria-current=step] { box-shadow: inset 0 -3px var(--color-copper, #875016); font-weight: 700; }
+.srp-gas-grid, .srp-gas-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .65rem 1rem; }
+.srp-gas-grid[hidden] { display: none; }
+.srp-gas-section { margin: 1rem 0; }
+.srp-gas-input { display: grid; gap: .25rem; align-content: start; }
+.srp-gas-input input, .srp-gas-input textarea { width: 100%; padding: .5rem; border: 1px solid var(--border-color, #a5b2bc); border-radius: .45rem; background: transparent; color: inherit; font: inherit; box-sizing: border-box; }
+.srp-gas-input textarea { resize: vertical; }
+.srp-gas-controls fieldset { border-radius: .45rem; min-width: 0; border: 1px solid var(--border-color, #a5b2bc); padding: .35rem .5rem; }
+.srp-gas-controls legend { font-weight: 600; }
+.srp-gas-choices label { display: inline-flex; gap: .25rem; align-items: center; cursor: pointer; padding: .35rem .2rem; }
+.srp-gas-signature canvas { width: 100%; height: auto; display: block; border: 1px dashed #7a8a9e; border-radius: .35rem; background: #fff; touch-action: none; margin-bottom: .35rem; }
+.srp-gas-warning { color: #b9372a; font-weight: 700; }

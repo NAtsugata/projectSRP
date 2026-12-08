@@ -14,6 +14,7 @@ import {
     PlusIcon, EditIcon
 } from '../components/SharedUI';
 import './CerfaManager.css';
+import GasMaintenanceForm, { GAS_FORM_PDF } from './GasMaintenanceForm';
 import logger from '../utils/logger';
 import { onConnectionChange } from '../utils/connectionMonitor';
 
@@ -23,7 +24,7 @@ const CERFA_TEMPLATES = [
         id: 'attestation-entretien-chaudiere-gaz',
         name: 'Attestation d’entretien chaudière gaz',
         description: 'PDF remplissable au clavier · Entretien annuel (4 à 400 kW)',
-        fillablePdf: '/formulaires/SRP_Attestation_entretien_chaudiere_gaz_remplissable.pdf',
+        fillablePdf: GAS_FORM_PDF,
     },
     {
         id: 'cerfa_15497-04',
@@ -80,6 +81,7 @@ const ListIcon = ({ size = 18 }) => (
 
 function CerfaManager() {
     const navigate = useNavigate();
+    const [showGasForm, setShowGasForm] = useState(false);
     const toast = useToast();
     const [documents, setDocuments] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -435,10 +437,10 @@ function CerfaManager() {
                                 <p>{template.description}</p>
                             </div>
                             {template.fillablePdf ? (
-                                <a className="btn-open-template" href={template.fillablePdf} download>
-                                    <DownloadIcon size={18} />
-                                    Télécharger le PDF remplissable
-                                </a>
+                                <button type="button" className="btn-open-template" onClick={() => setShowGasForm(true)}>
+                                    <FileTextIcon size={18} />
+                                    Remplir dans SRP
+                                </button>
                             ) : (
                                 <button
                                     className="btn-open-template"
@@ -452,6 +454,18 @@ function CerfaManager() {
                     ))}
                 </div>
             </section>
+
+            {showGasForm && <GasMaintenanceForm
+                onClose={() => setShowGasForm(false)}
+                onPrepareSave={(file, clientName, interventionDate) => {
+                    setSelectedFile(file);
+                    setUploadData(prev => ({
+                        ...prev, clientName, interventionDate, notes: '',
+                        templateName: 'Attestation d’entretien chaudière gaz',
+                    }));
+                    setShowUploadModal(true);
+                }}
+            />}
 
             {/* Section Upload */}
             <section className="cerfa-section">
