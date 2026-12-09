@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFDocument } from 'pdf-lib';
 import './GasMaintenanceForm.css';
 
-export const GAS_FORM_PDF = '/formulaires/SRP_Attestation_entretien_chaudiere_gaz_remplissable.pdf';
+export const GAS_FORM_PDF = '/formulaires/SRP_Attestation_entretien_chaudiere_gaz_PRO.pdf';
+
+const companyDefaults = {
+    Entreprise: 'SRP',
+    Telephone: '06 27 68 10 22',
+    'Adresse entreprise': '422 route de Digne, La Clède - 04660 Champtercier',
+    'Technicien coordonnees': 'Via SRP : 06 27 68 10 22 / srpeurl@gmail.com',
+};
 
 const text = (name, label = name, options = {}) => ({ name, label, ...options });
 const area = (name, label) => text(name, label, { multiline: true, maxLength: 550 });
@@ -11,12 +18,13 @@ const steps = [
     { title: 'Client et chaudière', sections: [
         ['Coordonnées', [
             text('Commanditaire', 'Nom du client'), area('Adresse commanditaire', 'Adresse du client'),
-            area('Adresse chaudiere', 'Adresse de la chaudière'), text('Entreprise'),
+            area('Adresse chaudiere', 'Adresse de l’installation'), text('Local chaudiere', 'Local précis (ex. cuisine ou chaufferie)'),
+            text('Entreprise'), text('Technicien coordonnees', 'Coordonnées du technicien (ou via SRP)'),
             text('Telephone', 'Téléphone de l’entreprise'), area('Adresse entreprise', 'Adresse de l’entreprise'),
             text('Dernier entretien', 'Dernier entretien (si connu)'), text('Dernier ramonage', 'Dernier ramonage (si connu)'),
         ]],
         ['Chaudière et brûleur', [
-            text('Chaudiere marque modele type', 'Marque, modèle et type'), text('Evacuation type', 'Évacuation (ex. cheminée B11BS)'),
+            text('Chaudiere marque modele type', 'Marque, modèle et type'), text('Type de gaz', 'Énergie (gaz naturel, propane…)'), text('Evacuation type', 'Évacuation (ex. cheminée B11BS)'),
             num('Puissance chaudiere kW', 'Puissance chaudière (kW)'), text('Mise en service chaudiere', 'Mise en service de la chaudière'),
             text('Numero serie chaudiere', 'N° de série de la chaudière'), text('Bruleur marque modele', 'Brûleur : marque et modèle'),
             num('Puissance bruleur kW', 'Brûleur : puissance (kW)'), text('Mise en service bruleur', 'Brûleur : mise en service'),
@@ -26,7 +34,7 @@ const steps = [
     { title: 'Contrôles', sections: [
         ['Réseau et régulation', [
             ['Embouement', 'Embouement'], ['Purge', 'Purge d’air', true], ['Pression hydraulique', 'Pression hydraulique'],
-            ['Circulateur', 'Circulateur'], ['Vase expansion', 'Vase d’expansion'], ['Isolation reseau', 'Isolation des réseaux'],
+            ['Circulateur', 'Circulateur'], ['Vase expansion', 'Vase d’expansion'], ['Isolation reseau', 'Isolation des réseaux', true],
             ['Regulation par piece', 'Régulation par pièce ou zone', true], ['Programmation', 'Programmation horaire', true],
             ['Regulateur', 'Régulateur du générateur'], ['Automatisation tertiaire', 'Automatisation tertiaire', true],
             ['Sondes', 'Sondes de température', true], ['Temperature depart', 'Température de départ', true],
@@ -74,18 +82,22 @@ export async function makeGasCertificate(source, values, controls, signatures = 
     Object.entries(controls).forEach(([name, choice]) => {
         if (choice) form.getCheckBox(name + ' - ' + choice).check();
     });
-    const pages = pdf.getPages();
+    const signaturePage = pdf.getPages()[2];
     const rawCo = values['CO ambiant ppm']?.trim();
     const co = rawCo ? Number(rawCo.replace(',', '.')) : NaN;
     if (Number.isFinite(co) && co >= 0) {
-        pages[2].drawCircle({ x: 38, y: pages[2].getHeight() - (co >= 50 ? 458 : co >= 10 ? 439 : 428),
-            size: 2, color: rgb(0.08, 0.16, 0.29) });
+        const conclusion = co >= 50
+            ? "Il y a un danger grave et imminent nécessitant la mise à l’arrêt de la chaudière et la recherche du dysfonctionnement avant remise en service."
+            : co >= 10
+                ? "Il y a anomalie de fonctionnement nécessitant impérativement des investigations complémentaires concernant le tirage du conduit de fumée et la ventilation du local."
+                : 'La situation est normale.';
+        form.getTextField('Conclusion CO').setText(conclusion);
     }
     for (const [index, png] of signatures.entries()) {
         if (!png) continue;
         const img = await pdf.embedPng(png);
-        const box = img.scaleToFit(196, 33);
-        pages[3].drawImage(img, { x: index === 0 ? 44 : 310, y: 87, ...box });
+        const box = img.scaleToFit(196, 30);
+        signaturePage.drawImage(img, { x: index === 0 ? 44 : 310, y: 89, ...box });
     }
     return pdf.save();
 }
@@ -149,7 +161,7 @@ export default function GasMaintenanceForm({ onClose, onPrepareSave }) {
     };
     function input(field) {
         const props = {
-            value: values[field.name] || '',
+            value: values[field.name] ?? companyDefaults[field.name] ?? '',
             onChange: event => { const val = event.target.value; setExported(false); setValues(prev => ({ ...prev, [field.name]: val })); },
             maxLength: field.maxLength || 90,
         };
@@ -167,15 +179,15 @@ export default function GasMaintenanceForm({ onClose, onPrepareSave }) {
         try {
             const response = await fetch(GAS_FORM_PDF);
             if (!response.ok) throw new Error('Modèle indisponible');
-            const data = await makeGasCertificate(await response.arrayBuffer(), values, controls, signatures);
-            const file = new File([data], 'SRP_Attestation_entretien_gaz.pdf', { type: 'application/pdf' });
+            const data = await makeGasCertificate(await response.arrayBuffer(), { ...companyDefaults, ...values }, controls, signatures);
+            const file = new File([data], 'SRP_Attestation_entretien_gaz_PRO.pdf', { type: 'application/pdf' });
             if (saveInPortal) {
                 onPrepareSave(file, values['Commanditaire'] || '', values['Date visite'] || '');
                 return;
             }
             const url = URL.createObjectURL(file);
             const link = document.createElement('a');
-            link.href = url; link.download = 'SRP_Attestation_entretien_gaz.pdf';
+            link.href = url; link.download = 'SRP_Attestation_entretien_gaz_PRO.pdf';
             document.body.appendChild(link); link.click(); link.remove();
             window.setTimeout(() => URL.revokeObjectURL(url), 10000);
             setExported(true); setNotice('PDF téléchargé. Tu peux ensuite l’ajouter dans « Enregistrer un PDF rempli ».');
